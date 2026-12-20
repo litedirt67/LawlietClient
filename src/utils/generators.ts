@@ -293,18 +293,19 @@ export function generateFabricModSnippet(watermarkText: string): string {
 
 export function generateGitHubWorkflowYaml(branchName = 'main'): string {
   const safeBranch = branchName.trim() || 'main';
-  return `name: Build Lawliet Client
+  return `name: Build & Release Lawliet Client
 
 on:
   push:
     branches: ["${safeBranch}"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
 
     steps:
       - name: Checkout repository
@@ -319,18 +320,44 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build JAR
+      - name: Build mod JAR
         run: |
           chmod +x ./gradlew
           ./gradlew build --no-daemon --stacktrace
 
-      - name: Upload built JAR artifacts
+      - name: Collect runnable JAR
+        run: |
+          rm -rf release-dist
+          mkdir -p release-dist
+          shopt -s nullglob
+          for f in build/libs/*.jar; do
+            case "$f" in
+              *-sources.jar|*-dev.jar|*-javadoc.jar) continue ;;
+              *) cp "$f" release-dist/ ;;
+            esac
+          done
+          if [ -z "$(ls -A release-dist)" ]; then
+            cp build/libs/*.jar release-dist/
+          fi
+          ls -lh release-dist/
+
+      - name: Upload Actions artifact
         uses: actions/upload-artifact@v4
         with:
           name: lawliet-client-jar
-          # Use the main JAR in mods/ (skip -sources.jar and -dev.jar if present)
-          path: build/libs/*.jar
+          path: release-dist/*.jar
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-\${{ github.run_number }}
+          name: "[ L ] Lawliet — Build #\${{ github.run_number }}"
+          make_latest: "true"
+          body: |
+            Automated build of **Lawliet Client** (\`1.26.2\`, Java 21).
+            Download the \`.jar\` below and place it inside your PojavLauncher / FCL \`mods/\` folder.
+          files: release-dist/*.jar
 `;
 }
 
@@ -342,12 +369,17 @@ export function generateTermuxPushScript(
   const user = githubUser.trim() || 'litedirt67';
   const repo = repoName.trim() || 'LawlietClient';
   const branch = branchName.trim() || 'main';
+  const workflow = generateGitHubWorkflowYaml(branch);
   return `cd ~/LawlietClient
 mkdir -p .github/workflows
-# Move your downloaded build.yml into .github/workflows/build.yml first
+
+cat << 'EOF' > .github/workflows/build.yml
+${workflow.trimEnd()}
+EOF
+
 git init
 git add .
-git commit -m "Add Lawliet Client source and GitHub Actions JAR build"
+git commit -m "Add Lawliet Client source and auto-release workflow"
 git branch -M ${branch}
 git remote remove origin 2>/dev/null || true
 git remote add origin https://github.com/${user}/${repo}.git

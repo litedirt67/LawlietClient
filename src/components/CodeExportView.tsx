@@ -48,7 +48,7 @@ export function CodeExportView({
         path: '.github/workflows/build.yml',
         mime: 'text/yaml',
         content: generateGitHubWorkflowYaml('main'),
-        summary: 'GitHub Actions workflow that builds your Meteor 1.26.2 fork with OpenJDK 21 and uploads the compiled .jar artifact automatically.',
+        summary: 'GitHub Actions workflow that builds your Meteor 1.26.2 fork with OpenJDK 21, filters out dev/sources jars, and publishes the runnable .jar straight to GitHub Releases.',
       },
       theme: {
         filename: 'LawlietGuiTheme.java',

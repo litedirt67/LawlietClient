@@ -149,13 +149,29 @@ export function TermuxGuideView({
           </div>
         </div>
 
-        <pre className="p-3 bg-black border border-[#242424] font-mono text-[11px] leading-relaxed text-[#e5e5e5] overflow-x-auto">
+        <pre className="p-3 bg-black border border-[#242424] font-mono text-[11px] leading-relaxed text-[#e5e5e5] overflow-x-auto max-h-[340px]">
           <code>{pushScript}</code>
         </pre>
 
-        <p className="text-xs text-[#9a9a9a]">
-          After pushing, open your repo&apos;s <span className="text-white">Actions</span> tab on GitHub, click the latest <span className="text-white">Build Lawliet Client</span> run, and download the <span className="font-mono text-white">lawliet-client-jar</span> artifact.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#9a9a9a]">
+          <span>
+            Once the workflow finishes, your runnable <span className="font-mono text-white">.jar</span> publishes straight to Releases (skipping <span className="font-mono">-sources</span> and <span className="font-mono">-dev</span> jars).
+          </span>
+          <button
+            type="button"
+            onClick={() =>
+              copyCommand(
+                'release-url',
+                `https://github.com/${githubUser.trim() || 'litedirt67'}/${repoName.trim() || 'LawlietClient'}/releases/latest`
+              )
+            }
+            className="font-mono text-[11px] text-white hover:underline underline-offset-2 whitespace-nowrap shrink-0"
+          >
+            {copiedId === 'release-url'
+              ? 'Copied Release URL'
+              : `github.com/${githubUser.trim() || 'litedirt67'}/${repoName.trim() || 'LawlietClient'}/releases/latest`}
+          </button>
+        </div>
       </div>
 
       {/* Build Progress Bar */}
