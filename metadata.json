@@ -1,0 +1,6 @@
+{
+  "name": "Lawliet Client Studio",
+  "description": "Monochrome HUD/ClickGUI designer, feature porting deduplication matrix, Java theme exporter, and Termux build companion for Lawliet Client.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

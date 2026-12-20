@@ -1,0 +1,187 @@
+import React, { useState } from 'react';
+import { Check, ChevronDown, ChevronRight, Copy, RotateCcw } from 'lucide-react';
+import { TERMUX_TROUBLESHOOTING } from '../data/catalog';
+import { TermuxChecklistItem } from '../types/lawliet';
+
+interface TermuxGuideViewProps {
+  checklist: TermuxChecklistItem[];
+  onToggleItem: (id: string) => void;
+  onResetChecklist: () => void;
+  onNotify: (msg: string) => void;
+}
+
+export function TermuxGuideView({
+  checklist,
+  onToggleItem,
+  onResetChecklist,
+  onNotify,
+}: TermuxGuideViewProps) {
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const completed = checklist.filter((i) => i.done).length;
+  const pct =
+    checklist.length === 0 ? 0 : Math.round((completed / checklist.length) * 100);
+
+  const copyCommand = async (id: string, cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      setCopiedId(id);
+      onNotify('Copied command');
+      window.setTimeout(() => setCopiedId(null), 1600);
+    } catch {
+      onNotify('Clipboard unavailable');
+    }
+  };
+
+  return (
+    <section className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[#222222] pb-4">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl tracking-wide text-white">
+            Termux Build &amp; LTW Checklist
+          </h1>
+          <p className="text-sm text-[#9a9a9a] mt-1">
+            Android OpenJDK 21 build steps and PojavLauncher / FCL LTW renderer recovery notes for ~/LawlietClient.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onResetChecklist}
+          className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium border border-[#303030] bg-[#121212] text-[#b5b5b5] hover:text-white hover:border-white whitespace-nowrap shrink-0 transition-colors"
+        >
+          <RotateCcw className="w-3.5 h-3.5" />
+          <span>Reset Checks</span>
+        </button>
+      </div>
+
+      {/* Build Progress Bar */}
+      <div className="bg-[#121212] border border-[#262626] p-4 flex flex-col gap-2.5">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-[#b5b5b5]">Build Workflow Progress</span>
+          <span className="font-mono tabular-nums text-white">
+            {completed} / {checklist.length} steps · {pct}%
+          </span>
+        </div>
+        <div className="w-full h-1.5 bg-[#242424] overflow-hidden">
+          <div
+            className="h-full bg-white transition-[width] duration-200"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Split Layout: Checklist + Troubleshooting */}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)] gap-6 items-start">
+        {/* Interactive Checklist */}
+        <div className="border border-[#262626] bg-[#0b0b0b] divide-y divide-[#1f1f1f]">
+          {checklist.map((item, idx) => (
+            <div key={item.id} className="p-4 flex flex-col gap-2.5">
+              <div className="flex items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => onToggleItem(item.id)}
+                  aria-label={`Mark ${item.title} ${item.done ? 'incomplete' : 'complete'}`}
+                  className={`mt-0.5 w-5 h-5 shrink-0 border flex items-center justify-center transition-colors ${
+                    item.done
+                      ? 'bg-white border-white text-black'
+                      : 'bg-black border-[#444444] text-transparent hover:border-white'
+                  }`}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                </button>
+                <div className="flex-1 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => onToggleItem(item.id)}
+                    className="text-left"
+                  >
+                    <div
+                      className={`text-sm font-medium ${
+                        item.done ? 'text-[#888888] line-through' : 'text-white'
+                      }`}
+                    >
+                      {idx + 1}. {item.title}
+                    </div>
+                  </button>
+                  <p className="text-xs text-[#9a9a9a] mt-1 leading-relaxed">
+                    {item.detail}
+                  </p>
+                </div>
+              </div>
+
+              {item.command && (
+                <div className="ml-8 flex items-center justify-between gap-2 bg-[#121212] border border-[#242424] px-3 py-2">
+                  <code className="font-mono text-[11px] text-[#e5e5e5] overflow-x-auto whitespace-nowrap">
+                    {item.command}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => copyCommand(item.id, item.command!)}
+                    className="shrink-0 p-1 text-[#9a9a9a] hover:text-white transition-colors"
+                    aria-label="Copy command"
+                  >
+                    {copiedId === item.id ? (
+                      <Check className="w-3.5 h-3.5 text-white" />
+                    ) : (
+                      <Copy className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+
+        {/* Recovery & Troubleshooting Accordion */}
+        <div className="flex flex-col gap-4">
+          <div className="bg-[#121212] border border-[#262626] p-4">
+            <h2 className="text-sm font-semibold text-white">
+              Error Recovery Quick Reference
+            </h2>
+            <p className="text-xs text-[#9a9a9a] mt-1 leading-relaxed">
+              When a build or launch fails, isolate the error on a clean branch, check the cause below, and re-run without Gradle daemon.
+            </p>
+          </div>
+
+          <div className="border border-[#262626] bg-[#0b0b0b] divide-y divide-[#1f1f1f]">
+            {TERMUX_TROUBLESHOOTING.map((entry, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={entry.title}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-[#141414] transition-colors"
+                  >
+                    <span className="text-xs font-medium text-white">
+                      {entry.title}
+                    </span>
+                    {isOpen ? (
+                      <ChevronDown className="w-4 h-4 text-[#9a9a9a] shrink-0" />
+                    ) : (
+                      <ChevronRight className="w-4 h-4 text-[#9a9a9a] shrink-0" />
+                    )}
+                  </button>
+                  {isOpen && (
+                    <div className="px-4 pb-4 space-y-2 text-xs leading-relaxed">
+                      <div>
+                        <span className="text-[#888888]">Cause: </span>
+                        <span className="text-[#d4d4d4]">{entry.cause}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#888888]">Fix: </span>
+                        <span className="text-white">{entry.fix}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
