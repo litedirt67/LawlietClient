@@ -70,7 +70,7 @@ export function TermuxGuideView({
             Termux Build &amp; LTW Checklist
           </h1>
           <p className="text-sm text-[#9a9a9a] mt-1">
-            Android OpenJDK 21 build steps and PojavLauncher / FCL LTW renderer recovery notes for ~/LawlietClient.
+            Meteor 26.2 (1.26.2) · JDK 25 (commit 2e4536008) push script and PojavLauncher / FCL LTW recovery notes for ~/LawlietClient.
           </p>
         </div>
 
@@ -92,7 +92,7 @@ export function TermuxGuideView({
               Push to GitHub &amp; Build JAR Automatically
             </h2>
             <p className="text-xs text-[#9a9a9a] mt-1">
-              Push your ~/LawlietClient Java source to a separate repo from TESTLAWLIET-1 so GitHub compiles the .jar with OpenJDK 21 and avoids Termux memory limits.
+              Push your ~/LawlietClient Java source to a separate repo from TESTLAWLIET-1 so GitHub compiles the .jar with Temurin JDK 25 and avoids Termux memory limits.
             </p>
           </div>
           <div className="flex items-center gap-2">

@@ -8,6 +8,8 @@ export type ModuleCategory =
   | 'World'
   | 'Misc';
 
+export type ClickGuiCategoryTab = 'Search' | ModuleCategory;
+
 export type PortStatus =
   | 'Unique'
   | 'Planned'
@@ -19,6 +21,8 @@ export type LtwCompatibility = 'Safe' | 'Adjust' | 'Caution';
 
 export type PortDifficulty = 'Low' | 'Medium' | 'High';
 
+export type BatchWave = 0 | 1 | 2 | 3 | 4 | 5;
+
 export interface PortModule {
   id: string;
   name: string;
@@ -26,6 +30,9 @@ export interface PortModule {
   category: ModuleCategory;
   status: PortStatus;
   meteorEquivalent: string | null;
+  mergedDuplicates: string[];
+  batchWave: BatchWave;
+  isShaderOptional?: boolean;
   summary: string;
   targetPackage: string;
   ltwCompatibility: LtwCompatibility;
@@ -54,6 +61,7 @@ export interface ClickGuiModule {
   source: SourceClient;
   enabled: boolean;
   keybind: string;
+  isShaderOptional?: boolean;
   expanded?: boolean;
   settings: ClickGuiSetting[];
 }

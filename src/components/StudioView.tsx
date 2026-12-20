@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
+  AlertTriangle,
   ChevronDown,
   ChevronRight,
   Eye,
@@ -8,17 +9,19 @@ import {
   Monitor,
   Move,
   RotateCcw,
+  Search,
   Shield,
   Smartphone,
 } from 'lucide-react';
 import { BACKDROP_IMAGE_URL, CLIENT_ICON_URL } from '../data/catalog';
 import {
   AccentMode,
+  ClickGuiCategoryTab,
   ClickGuiModule,
   GuiSurfaceHex,
   HudElementConfig,
   HudElementId,
-  ModuleCategory,
+  PortModule,
   ThemeConfig,
 } from '../types/lawliet';
 
@@ -28,6 +31,7 @@ interface StudioViewProps {
   hudElements: HudElementConfig[];
   onHudChange: (next: HudElementConfig[]) => void;
   modules: ClickGuiModule[];
+  portCatalog: PortModule[];
   onToggleModule: (id: string) => void;
   onExpandModule: (id: string) => void;
   onUpdateModuleSetting: (
@@ -38,7 +42,8 @@ interface StudioViewProps {
   onResetLayout: () => void;
 }
 
-const CATEGORIES: ModuleCategory[] = [
+const CLICKGUI_TABS: ClickGuiCategoryTab[] = [
+  'Search',
   'Combat',
   'Movement',
   'Render',
@@ -75,6 +80,7 @@ export function StudioView({
   hudElements,
   onHudChange,
   modules,
+  portCatalog,
   onToggleModule,
   onExpandModule,
   onUpdateModuleSetting,
@@ -83,27 +89,57 @@ export function StudioView({
   const [viewportMode, setViewportMode] = useState<'desktop' | 'mobile'>('desktop');
   const [overlayMode, setOverlayMode] = useState<'both' | 'hud' | 'gui'>('both');
   const [snapToGrid, setSnapToGrid] = useState(true);
-  const [activeCategory, setActiveCategory] = useState<ModuleCategory>('Render');
+  const [activeCategory, setActiveCategory] = useState<ClickGuiCategoryTab>('Render');
+  const [guiSearch, setGuiSearch] = useState('');
   const [draggingId, setDraggingId] = useState<HudElementId | null>(null);
+  const [dragOrigin, setDragOrigin] = useState<{
+    id: HudElementId;
+    xPercent: number;
+    yPercent: number;
+    width: number;
+    height: number;
+  } | null>(null);
   const [imgError, setImgError] = useState(false);
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const dragOffsetRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
 
+  const optionalShaderCount = useMemo(
+    () => portCatalog.filter((m) => m.isShaderOptional).length,
+    [portCatalog]
+  );
+
   const activeModules = useMemo(() => {
     return modules
-      .filter((m) => m.enabled)
+      .filter((m) => m.enabled && !(theme.ltwSafeMode && m.isShaderOptional))
       .sort((a, b) => {
         const lenA = a.name.length + (theme.showModuleSource ? a.source.length + 3 : 0);
         const lenB = b.name.length + (theme.showModuleSource ? b.source.length + 3 : 0);
         return lenB - lenA;
       });
-  }, [modules, theme.showModuleSource]);
+  }, [modules, theme.showModuleSource, theme.ltwSafeMode]);
 
   const categoryModules = useMemo(
-    () => modules.filter((m) => m.category === activeCategory),
+    () =>
+      activeCategory === 'Search'
+        ? []
+        : modules.filter((m) => m.category === activeCategory),
     [modules, activeCategory]
   );
+
+  const searchCatalogMatches = useMemo(() => {
+    const q = guiSearch.trim().toLowerCase();
+    const list = q
+      ? portCatalog.filter(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.category.toLowerCase().includes(q) ||
+            m.source.toLowerCase().includes(q) ||
+            m.mergedDuplicates.some((d) => d.toLowerCase().includes(q))
+        )
+      : portCatalog;
+    return list.slice(0, 40);
+  }, [portCatalog, guiSearch]);
 
   const surfaceBg = hexToRgba(theme.surfaceHex, theme.surfaceOpacity);
   const borderColor = `rgba(255, 255, 255, ${(theme.borderOpacity / 100).toFixed(2)})`;
@@ -129,6 +165,14 @@ export function StudioView({
       dx: e.clientX - rect.left - elX,
       dy: e.clientY - rect.top - elY,
     };
+    const itemRect = e.currentTarget.getBoundingClientRect();
+    setDragOrigin({
+      id: el.id,
+      xPercent: el.xPercent,
+      yPercent: el.yPercent,
+      width: itemRect.width,
+      height: itemRect.height,
+    });
     setDraggingId(el.id);
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -156,6 +200,7 @@ export function StudioView({
 
   const handlePointerUp = () => {
     setDraggingId(null);
+    setDragOrigin(null);
   };
 
   const toggleHudVisibility = (id: HudElementId) => {
@@ -207,7 +252,7 @@ export function StudioView({
               <div className="flex items-center gap-2 font-mono text-xs tabular-nums">
                 <span className="text-white font-semibold">{theme.watermarkText}</span>
                 <span className="text-[#666666]">·</span>
-                <span className="text-[#b5b5b5]">1.26.2</span>
+                <span className="text-[#b5b5b5]">26.2 (1.26.2)</span>
                 <span className="text-[#666666]">·</span>
                 <span className="text-[#b5b5b5]">
                   {theme.ltwSafeMode ? 'LTW' : 'GL'}
@@ -258,7 +303,7 @@ export function StudioView({
                     border: `${theme.borderWidth}px solid ${borderColor}`,
                     borderRadius: `${theme.cornerRadius}px`,
                   }}
-                  className="px-2 py-0.5 font-mono text-[11px] leading-tight text-white whitespace-nowrap flex items-center gap-1.5"
+                  className="lawliet-module-enter px-2 py-0.5 font-mono text-[11px] leading-tight text-white whitespace-nowrap flex items-center gap-1.5"
                 >
                   <span>{mod.name}</span>
                   {theme.showModuleSource && (
@@ -473,10 +518,11 @@ export function StudioView({
           <div className="w-full flex justify-center bg-[#080808] border border-[#242424] p-2 sm:p-4 overflow-hidden">
             <div
               ref={canvasRef}
+              key={viewportMode}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className={`relative overflow-hidden border border-[#2e2e2e] bg-[#050505] select-none transition-[width] duration-200 ${
+              className={`lawliet-canvas-enter relative overflow-hidden border border-[#2e2e2e] bg-[#050505] select-none transition-[border-color] duration-200 ${
                 viewportMode === 'desktop'
                   ? 'w-full aspect-[16/9] min-h-[380px] sm:min-h-[470px]'
                   : 'w-full max-w-[430px] aspect-[9/16] max-h-[680px]'
@@ -498,10 +544,12 @@ export function StudioView({
               {/* Measured Scrim for Guaranteed Contrast */}
               <div className="absolute inset-0 bg-black/35 pointer-events-none" />
 
-              {/* Subtle Alignment Grid When Snap Active */}
+              {/* Subtle Alignment Grid When Snap Active (brightens slightly while dragging) */}
               {snapToGrid && (
                 <div
-                  className="absolute inset-0 pointer-events-none opacity-20"
+                  className={`absolute inset-0 pointer-events-none transition-opacity duration-150 ${
+                    draggingId ? 'opacity-35' : 'opacity-20'
+                  }`}
                   style={{
                     backgroundImage:
                       'linear-gradient(to right, rgba(255,255,255,0.16) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.16) 1px, transparent 1px)',
@@ -520,32 +568,60 @@ export function StudioView({
                 </div>
               )}
 
+              {/* Drag Origin Ghost Placeholder */}
+              {overlayMode !== 'gui' && dragOrigin && draggingId === dragOrigin.id && (
+                <div
+                  aria-hidden="true"
+                  className="lawliet-hud-enter absolute pointer-events-none z-0 border border-dashed border-white/40 bg-white/[0.04]"
+                  style={{
+                    left: `${dragOrigin.xPercent}%`,
+                    top: `${dragOrigin.yPercent}%`,
+                    width: `${dragOrigin.width}px`,
+                    height: `${dragOrigin.height}px`,
+                    borderRadius: `${theme.cornerRadius}px`,
+                  }}
+                />
+              )}
+
               {/* Draggable HUD Layer */}
               {overlayMode !== 'gui' &&
                 hudElements
                   .filter((el) => el.visible)
-                  .map((el) => (
-                    <div
-                      key={el.id}
-                      onPointerDown={(e) => handlePointerDown(e, el)}
-                      style={{
-                        left: `${el.xPercent}%`,
-                        top: `${el.yPercent}%`,
-                      }}
-                      className={`absolute touch-none cursor-grab active:cursor-grabbing z-10 ${
-                        draggingId === el.id
-                          ? 'ring-1 ring-white/80 z-30'
-                          : 'hover:ring-1 hover:ring-white/40'
-                      }`}
-                    >
-                      {renderHudContent(el)}
-                    </div>
-                  ))}
+                  .map((el) => {
+                    const isDragging = draggingId === el.id;
+                    return (
+                      <div
+                        key={el.id}
+                        onPointerDown={(e) => handlePointerDown(e, el)}
+                        style={{
+                          left: `${el.xPercent}%`,
+                          top: `${el.yPercent}%`,
+                          transform: isDragging
+                            ? 'scale(1.035) translateZ(0)'
+                            : 'scale(1) translateZ(0)',
+                          opacity: isDragging ? 0.92 : draggingId ? 0.72 : 1,
+                        }}
+                        className={`lawliet-drag-item absolute touch-none cursor-grab active:cursor-grabbing ${
+                          isDragging
+                            ? 'ring-1 ring-white/85 z-30 shadow-[0_12px_28px_rgba(0,0,0,0.65)]'
+                            : 'z-10 hover:ring-1 hover:ring-white/45'
+                        }`}
+                      >
+                        {isDragging && (
+                          <div className="lawliet-hud-enter pointer-events-none absolute -top-5 left-0 px-1.5 py-0.5 bg-white text-black font-mono text-[9px] font-medium tabular-nums whitespace-nowrap">
+                            {el.xPercent.toFixed(0)}% · {el.yPercent.toFixed(0)}%
+                          </div>
+                        )}
+                        <div className="lawliet-hud-enter">{renderHudContent(el)}</div>
+                      </div>
+                    );
+                  })}
 
               {/* Interactive ClickGUI Layer */}
               {overlayMode !== 'hud' && (
                 <div
-                  className={`absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] ${
+                  key={`gui-${overlayMode}`}
+                  className={`lawliet-hud-enter absolute z-20 left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] ${
                     viewportMode === 'desktop' ? 'max-w-[420px]' : 'max-w-[340px]'
                   }`}
                 >
@@ -571,21 +647,21 @@ export function StudioView({
                         <span className="text-xs text-[#a3a3a3]">ClickGUI</span>
                       </div>
                       <span className="font-mono text-[11px] tabular-nums text-[#8f8f8f]">
-                        {activeModules.length}/{modules.length} on
+                        {portCatalog.length} merged · {activeModules.length} on
                       </span>
                     </div>
 
-                    {/* Category Tabs */}
+                    {/* 6 Category Tabs + 1 Search Category Tab */}
                     <div
                       className="flex items-center overflow-x-auto border-b"
                       style={{ borderColor }}
                     >
-                      {CATEGORIES.map((cat) => (
+                      {CLICKGUI_TABS.map((cat) => (
                         <button
                           key={cat}
                           type="button"
                           onClick={() => setActiveCategory(cat)}
-                          className={`px-3 py-2 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
+                          className={`px-2.5 py-2 text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors flex items-center gap-1 ${
                             activeCategory === cat
                               ? theme.accentMode === 'Inverted Fill'
                                 ? 'bg-white text-black'
@@ -593,14 +669,92 @@ export function StudioView({
                               : 'text-[#9a9a9a] hover:text-white'
                           }`}
                         >
-                          {cat}
+                          {cat === 'Search' && <Search className="w-3 h-3" />}
+                          <span>{cat}</span>
                         </button>
                       ))}
                     </div>
 
-                    {/* Category Module Rows */}
+                    {/* Search Category Input */}
+                    {activeCategory === 'Search' && (
+                      <div
+                        className="p-2 border-b bg-black/50"
+                        style={{ borderColor }}
+                      >
+                        <div className="relative">
+                          <Search className="w-3.5 h-3.5 text-[#777777] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            type="text"
+                            value={guiSearch}
+                            onChange={(e) => setGuiSearch(e.target.value)}
+                            placeholder={`Search all ${portCatalog.length} modules or merged names...`}
+                            autoFocus
+                            className="w-full pl-8 pr-2.5 py-1.5 bg-black border border-[#303030] text-[11px] font-mono text-white placeholder:text-[#707070]"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Category Module Rows or Cross-Catalog Search Results */}
                     <div className="max-h-[250px] overflow-y-auto divide-y divide-white/10">
-                      {categoryModules.map((mod) => (
+                      {activeCategory === 'Search' ? (
+                        searchCatalogMatches.length === 0 ? (
+                          <div className="px-3 py-6 text-center text-[11px] text-[#8f8f8f]">
+                            No modules match &ldquo;{guiSearch}&rdquo;.
+                          </div>
+                        ) : (
+                          searchCatalogMatches.map((item) => {
+                            const matchedPreview = modules.find(
+                              (m) => m.name.toLowerCase() === item.name.toLowerCase()
+                            );
+                            const isGuarded =
+                              theme.ltwSafeMode && Boolean(item.isShaderOptional);
+                            return (
+                              <div
+                                key={item.id}
+                                className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-white/5 transition-colors"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="text-xs font-medium text-white truncate">
+                                      {item.name}
+                                    </span>
+                                    {item.isShaderOptional && (
+                                      <AlertTriangle className="w-3 h-3 text-[#f87171] shrink-0" />
+                                    )}
+                                  </div>
+                                  <div className="text-[10px] text-[#888888] truncate">
+                                    {item.category} · {item.source} · B{item.batchWave}
+                                    {isGuarded ? ' · LTW Guarded' : ''}
+                                  </div>
+                                </div>
+                                {matchedPreview ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => onToggleModule(matchedPreview.id)}
+                                    className={`font-mono text-[10px] px-1.5 py-0.5 shrink-0 ${
+                                      matchedPreview.enabled && !isGuarded
+                                        ? 'text-white'
+                                        : 'text-[#666666]'
+                                    }`}
+                                  >
+                                    {isGuarded
+                                      ? 'GUARDED'
+                                      : matchedPreview.enabled
+                                      ? 'ON'
+                                      : 'OFF'}
+                                  </button>
+                                ) : (
+                                  <span className="font-mono text-[10px] text-[#777777] shrink-0">
+                                    {item.status}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })
+                        )
+                      ) : (
+                        categoryModules.map((mod) => (
                         <div key={mod.id}>
                           <div className="flex items-center justify-between gap-2 px-3 py-2 hover:bg-white/5 transition-colors">
                             <button
@@ -726,7 +880,8 @@ export function StudioView({
                             </div>
                           )}
                         </div>
-                      ))}
+                      ))
+                      )}
                     </div>
                   </div>
                 </div>
@@ -977,7 +1132,7 @@ export function StudioView({
                 <div>
                   <div className="text-xs text-white font-medium">LTW Safe Mode</div>
                   <div className="text-[10px] text-[#8c8c8c]">
-                    Disables blur shaders for mobile
+                    Guards {optionalShaderCount} optional shaders for mobile
                   </div>
                 </div>
               </div>

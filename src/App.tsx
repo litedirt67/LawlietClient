@@ -25,15 +25,17 @@ import {
   generateHudConfigJson,
   generateLawlietGuiThemeJava,
   generateLtwGuardHelperJava,
+  generateModuleRegistryJava,
+  generateModulesCsv,
   generatePortingRoadmapMarkdown,
 } from './utils/generators';
 
 const STORAGE_KEYS = {
   theme: 'lawliet_studio_theme_v1',
   hud: 'lawliet_studio_hud_v1',
-  guiModules: 'lawliet_studio_gui_modules_v1',
-  portCatalog: 'lawliet_studio_port_catalog_v1',
-  checklist: 'lawliet_studio_termux_checklist_v1',
+  guiModules: 'lawliet_studio_gui_modules_v2',
+  portCatalog: 'lawliet_studio_port_catalog_v2',
+  checklist: 'lawliet_studio_termux_checklist_v2',
 };
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -171,6 +173,13 @@ export default function App() {
     );
   };
 
+  const handleBulkUpdatePortStatus = (ids: string[], status: PortStatus) => {
+    const idSet = new Set(ids);
+    setPortCatalog((prev) =>
+      prev.map((m) => (idSet.has(m.id) ? { ...m, status } : m))
+    );
+  };
+
   const handleAddPortModule = (mod: PortModule) => {
     setPortCatalog((prev) => [mod, ...prev]);
   };
@@ -196,15 +205,17 @@ export default function App() {
     const bundle = {
       exportedAt: new Date().toISOString(),
       client: theme.watermarkText,
-      base: 'Meteor Client 1.26.2 (Java 21)',
+      base: 'Meteor Client 26.2 (1.26.2) · JDK 25 · Commit 2e4536008',
       files: {
         '.github/workflows/build.yml': generateGitHubWorkflowYaml('main'),
+        'LawlietModuleRegistry.java': generateModuleRegistryJava(portCatalog, 'all'),
+        'lawliet-modules-260.csv': generateModulesCsv(portCatalog, 'all'),
+        'PORTING_ROADMAP.md': generatePortingRoadmapMarkdown(portCatalog, 'all'),
         'LawlietGuiTheme.java': generateLawlietGuiThemeJava(theme),
         'LawlietRenderGuard.java': generateLtwGuardHelperJava(theme),
         'lawliet-hud.json': JSON.parse(
           generateHudConfigJson(theme, hudElements, enabledNames)
         ),
-        'PORTING_ROADMAP.md': generatePortingRoadmapMarkdown(portCatalog),
         'fabric.mod.json': JSON.parse(
           generateFabricModSnippet(theme.watermarkText)
         ),
@@ -305,6 +316,7 @@ export default function App() {
             hudElements={hudElements}
             onHudChange={setHudElements}
             modules={guiModules}
+            portCatalog={portCatalog}
             onToggleModule={handleToggleGuiModule}
             onExpandModule={handleExpandGuiModule}
             onUpdateModuleSetting={handleUpdateModuleSetting}
@@ -316,6 +328,7 @@ export default function App() {
           <PortingMatrixView
             modules={portCatalog}
             onUpdateStatus={handleUpdatePortStatus}
+            onBulkUpdateStatus={handleBulkUpdatePortStatus}
             onAddModule={handleAddPortModule}
             onDeleteModule={handleDeletePortModule}
             onNotify={notify}
@@ -345,8 +358,8 @@ export default function App() {
       {/* Quiet Footer */}
       <footer className="border-t border-[#1c1c1c] bg-black">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-[#7c7c7c]">
-          <span>[ L ] Lawliet · Meteor Client 1.26.2 (Java 21)</span>
-          <span>Changes saved locally in your browser</span>
+          <span>[ L ] Lawliet · Meteor Client 26.2 (1.26.2) · JDK 25 · 2e4536008</span>
+          <span>260 merged modules · Saved locally in your browser</span>
         </div>
       </footer>
 

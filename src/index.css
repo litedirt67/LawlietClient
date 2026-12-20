@@ -90,6 +90,58 @@ input[type="range"].lawliet-range::-moz-range-thumb {
   cursor: pointer;
 }
 
+/* Subtle compositor-only animations for HUD Designer preview canvas */
+@keyframes lawlietCanvasFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes lawlietElementFadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes lawlietModuleRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.lawliet-canvas-enter {
+  animation: lawlietCanvasFadeIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lawliet-hud-enter {
+  animation: lawlietElementFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lawliet-module-enter {
+  animation: lawlietModuleRowIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.lawliet-drag-item {
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
