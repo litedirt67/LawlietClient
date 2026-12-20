@@ -311,11 +311,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up OpenJDK 21
+      - name: Set up OpenJDK 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -355,7 +355,7 @@ jobs:
           name: "[ L ] Lawliet — Build #\${{ github.run_number }}"
           make_latest: "true"
           body: |
-            Automated build of **Lawliet Client** (\`1.26.2\`, Java 21).
+            Automated build of **Lawliet Client** (Minecraft \`26.2\`, JDK 25).
             Download the \`.jar\` below and place it inside your PojavLauncher / FCL \`mods/\` folder.
           files: release-dist/*.jar
 `;
