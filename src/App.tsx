@@ -21,6 +21,7 @@ import {
 } from './types/lawliet';
 import {
   generateFabricModSnippet,
+  generateGitHubWorkflowYaml,
   generateHudConfigJson,
   generateLawlietGuiThemeJava,
   generateLtwGuardHelperJava,
@@ -197,6 +198,7 @@ export default function App() {
       client: theme.watermarkText,
       base: 'Meteor Client 1.26.2 (Java 21)',
       files: {
+        '.github/workflows/build.yml': generateGitHubWorkflowYaml('main'),
         'LawlietGuiTheme.java': generateLawlietGuiThemeJava(theme),
         'LawlietRenderGuard.java': generateLtwGuardHelperJava(theme),
         'lawliet-hud.json': JSON.parse(

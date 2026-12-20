@@ -1,7 +1,11 @@
-import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Copy, RotateCcw } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Check, ChevronDown, ChevronRight, Copy, Download, RotateCcw } from 'lucide-react';
 import { TERMUX_TROUBLESHOOTING } from '../data/catalog';
 import { TermuxChecklistItem } from '../types/lawliet';
+import {
+  generateGitHubWorkflowYaml,
+  generateTermuxPushScript,
+} from '../utils/generators';
 
 interface TermuxGuideViewProps {
   checklist: TermuxChecklistItem[];
@@ -18,6 +22,30 @@ export function TermuxGuideView({
 }: TermuxGuideViewProps) {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [githubUser, setGithubUser] = useState('litedirt67');
+  const [repoName, setRepoName] = useState('LawlietClient');
+  const [branchName, setBranchName] = useState('main');
+
+  const pushScript = useMemo(
+    () => generateTermuxPushScript(githubUser, repoName, branchName),
+    [githubUser, repoName, branchName]
+  );
+
+  const workflowYaml = useMemo(
+    () => generateGitHubWorkflowYaml(branchName),
+    [branchName]
+  );
+
+  const downloadWorkflow = () => {
+    const blob = new Blob([workflowYaml], { type: 'text/yaml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'build.yml';
+    a.click();
+    URL.revokeObjectURL(url);
+    onNotify('Downloaded build.yml');
+  };
 
   const completed = checklist.filter((i) => i.done).length;
   const pct =
@@ -54,6 +82,80 @@ export function TermuxGuideView({
           <RotateCcw className="w-3.5 h-3.5" />
           <span>Reset Checks</span>
         </button>
+      </div>
+
+      {/* GitHub Actions JAR Auto-Build Setup */}
+      <div className="bg-[#0e0e0e] border border-[#2a2a2a] p-4 sm:p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-semibold text-white">
+              Push to GitHub &amp; Build JAR Automatically
+            </h2>
+            <p className="text-xs text-[#9a9a9a] mt-1">
+              Push your ~/LawlietClient Java source to a separate repo from TESTLAWLIET-1 so GitHub compiles the .jar with OpenJDK 21 and avoids Termux memory limits.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={downloadWorkflow}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-white text-black hover:bg-[#e5e5e5] whitespace-nowrap shrink-0 transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Download build.yml</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => copyCommand('push-script', pushScript)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border border-[#303030] bg-[#121212] text-white hover:border-white whitespace-nowrap shrink-0 transition-colors"
+            >
+              {copiedId === 'push-script' ? (
+                <Check className="w-3.5 h-3.5" />
+              ) : (
+                <Copy className="w-3.5 h-3.5" />
+              )}
+              <span>{copiedId === 'push-script' ? 'Copied' : 'Copy Push Commands'}</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label className="block text-[#8f8f8f] mb-1">GitHub Username</label>
+            <input
+              type="text"
+              value={githubUser}
+              onChange={(e) => setGithubUser(e.target.value)}
+              className="w-full px-3 py-2 bg-black border border-[#2c2c2c] font-mono text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[#8f8f8f] mb-1">New Java Repo Name</label>
+            <input
+              type="text"
+              value={repoName}
+              onChange={(e) => setRepoName(e.target.value)}
+              className="w-full px-3 py-2 bg-black border border-[#2c2c2c] font-mono text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-[#8f8f8f] mb-1">Branch</label>
+            <input
+              type="text"
+              value={branchName}
+              onChange={(e) => setBranchName(e.target.value)}
+              className="w-full px-3 py-2 bg-black border border-[#2c2c2c] font-mono text-white"
+            />
+          </div>
+        </div>
+
+        <pre className="p-3 bg-black border border-[#242424] font-mono text-[11px] leading-relaxed text-[#e5e5e5] overflow-x-auto">
+          <code>{pushScript}</code>
+        </pre>
+
+        <p className="text-xs text-[#9a9a9a]">
+          After pushing, open your repo&apos;s <span className="text-white">Actions</span> tab on GitHub, click the latest <span className="text-white">Build Lawliet Client</span> run, and download the <span className="font-mono text-white">lawliet-client-jar</span> artifact.
+        </p>
       </div>
 
       {/* Build Progress Bar */}

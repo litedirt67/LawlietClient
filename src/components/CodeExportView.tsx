@@ -9,6 +9,7 @@ import {
 } from '../types/lawliet';
 import {
   generateFabricModSnippet,
+  generateGitHubWorkflowYaml,
   generateHudConfigJson,
   generateLawlietGuiThemeJava,
   generateLtwGuardHelperJava,
@@ -23,7 +24,7 @@ interface CodeExportViewProps {
   onNotify: (msg: string) => void;
 }
 
-type FileTabId = 'theme' | 'guard' | 'hud' | 'roadmap' | 'fabric';
+type FileTabId = 'workflow' | 'theme' | 'guard' | 'hud' | 'roadmap' | 'fabric';
 
 export function CodeExportView({
   theme,
@@ -32,7 +33,7 @@ export function CodeExportView({
   portCatalog,
   onNotify,
 }: CodeExportViewProps) {
-  const [activeTab, setActiveTab] = useState<FileTabId>('theme');
+  const [activeTab, setActiveTab] = useState<FileTabId>('workflow');
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const enabledNames = useMemo(
@@ -42,6 +43,13 @@ export function CodeExportView({
 
   const files = useMemo(
     () => ({
+      workflow: {
+        filename: 'build.yml',
+        path: '.github/workflows/build.yml',
+        mime: 'text/yaml',
+        content: generateGitHubWorkflowYaml('main'),
+        summary: 'GitHub Actions workflow that builds your Meteor 1.26.2 fork with OpenJDK 21 and uploads the compiled .jar artifact automatically.',
+      },
       theme: {
         filename: 'LawlietGuiTheme.java',
         path: 'src/main/java/meteordevelopment/meteorclient/gui/themes/lawliet/LawlietGuiTheme.java',
@@ -150,6 +158,7 @@ export function CodeExportView({
           <div className="bg-[#121212] border border-[#262626] divide-y divide-[#222222]">
             {(
               [
+                { id: 'workflow', label: 'build.yml', meta: 'GitHub Actions · Auto JAR' },
                 { id: 'theme', label: 'LawlietGuiTheme.java', meta: 'Java · Meteor Theme' },
                 { id: 'guard', label: 'LawlietRenderGuard.java', meta: 'Java · LTW Safety' },
                 { id: 'hud', label: 'lawliet-hud.json', meta: 'JSON · HUD Layout' },

@@ -290,3 +290,66 @@ export function generateFabricModSnippet(watermarkText: string): string {
   }
 }`;
 }
+
+export function generateGitHubWorkflowYaml(branchName = 'main'): string {
+  const safeBranch = branchName.trim() || 'main';
+  return `name: Build Lawliet Client
+
+on:
+  push:
+    branches: ["${safeBranch}"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up OpenJDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build JAR
+        run: |
+          chmod +x ./gradlew
+          ./gradlew build --no-daemon --stacktrace
+
+      - name: Upload built JAR artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lawliet-client-jar
+          # Use the main JAR in mods/ (skip -sources.jar and -dev.jar if present)
+          path: build/libs/*.jar
+          if-no-files-found: error
+`;
+}
+
+export function generateTermuxPushScript(
+  githubUser: string,
+  repoName: string,
+  branchName = 'main'
+): string {
+  const user = githubUser.trim() || 'litedirt67';
+  const repo = repoName.trim() || 'LawlietClient';
+  const branch = branchName.trim() || 'main';
+  return `cd ~/LawlietClient
+mkdir -p .github/workflows
+# Move your downloaded build.yml into .github/workflows/build.yml first
+git init
+git add .
+git commit -m "Add Lawliet Client source and GitHub Actions JAR build"
+git branch -M ${branch}
+git remote remove origin 2>/dev/null || true
+git remote add origin https://github.com/${user}/${repo}.git
+git push -u origin ${branch}`;
+}
