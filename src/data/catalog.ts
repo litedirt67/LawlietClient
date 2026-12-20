@@ -271,6 +271,11 @@ export const DEFAULT_TERMUX_CHECKLIST: TermuxChecklistItem[] = [
 
 export const TERMUX_TROUBLESHOOTING = [
   {
+    title: 'Could not find org.lwjgl:lwjgl-freetype:3.4.1-mojang-2.15.0.3',
+    cause: 'Gradle searched only Maven Central instead of Mojang\'s libraries.minecraft.net repository where the Mojang-patched LWJGL FreeType artifact is hosted.',
+    fix: 'Add maven("https://libraries.minecraft.net/") { metadataSources { mavenPom(); artifact() } } at the top of repositories { } in build.gradle.kts, then run ./gradlew build --no-daemon --refresh-dependencies.',
+  },
+  {
     title: 'Build says JDK 25 required on Meteor 26.2 (1.26.2)',
     cause: 'Meteor commit 2e4536008 sets jdk = "25" in gradle/libs.versions.toml, so Java 21 will fail.',
     fix: 'Build via the included GitHub Actions build.yml which uses Temurin 25 automatically and publishes the runnable .jar to Releases.',
